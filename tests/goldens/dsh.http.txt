@@ -1,0 +1,20 @@
+# client   : dsh (yaml)
+# target   : $DSH_HOME/profiles/<name>/cordis.patch.yml
+# transport: http
+
+- insert:
+    - id: mcp-amplicon
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: amplicon
+        transport: streamable-http
+        url: http://127.0.0.1:8765/mcp
+        headers:
+          X-Amplicon-Key: '<本地网关 token（勿提交）>'
+
+# 通用提示
+# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库
+# - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管
+# - 先启动网关，再在客户端登记（URL 模式是两步，不是一步）
+# 工具名: mcp__amplicon__<tool>；改了 serverName 会变名
+# 桌面端也可走「连接器 → +添加 MCP 服务器」表单

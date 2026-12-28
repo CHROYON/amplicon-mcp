@@ -1,0 +1,16 @@
+# client   : codex (toml)
+# target   : ~/.codex/config.toml
+# transport: http
+
+[mcp_servers.amplicon]
+url = "http://127.0.0.1:8765/mcp"
+bearer_token_env_var = "AMPLICON_MCP_TOKEN"
+startup_timeout_sec = 30
+tool_timeout_sec = 300
+
+# 通用提示
+# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库
+# - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管
+# - 先启动网关，再在客户端登记（URL 模式是两步，不是一步）
+# 一键: codex mcp add amplicon -- uvx --from amplicon-variant-mcp amplicon-mcp
+# 验证: codex mcp list / 会话内 /mcp

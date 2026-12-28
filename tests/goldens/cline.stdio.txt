@@ -1,0 +1,23 @@
+# client   : cline (json)
+# target   : Cline MCP 设置；另附 llms-install.md
+# transport: stdio
+
+{
+  "mcpServers": {
+    "amplicon": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "amplicon-variant-mcp",
+        "amplicon-mcp"
+      ],
+      "env": {
+        "AMPLICON_MCP_ROOTS": "<允许的数据根目录>"
+      }
+    }
+  }
+}
+# 通用提示
+# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库
+# - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管
+# 附 llms-install.md，避免 agent 读冗长 README

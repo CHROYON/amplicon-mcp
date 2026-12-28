@@ -1,0 +1,19 @@
+# client   : codex (toml)
+# target   : ~/.codex/config.toml
+# transport: stdio
+
+[mcp_servers.amplicon]
+command = "uvx"
+args = ["--from", "amplicon-variant-mcp", "amplicon-mcp"]
+env_vars = ["AMPLICON_MCP_TOKEN"]
+startup_timeout_sec = 30
+tool_timeout_sec = 300
+
+[mcp_servers.amplicon.env]
+AMPLICON_MCP_ROOTS = "<允许的数据根目录>"
+
+# 通用提示
+# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库
+# - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管
+# 一键: codex mcp add amplicon -- uvx --from amplicon-variant-mcp amplicon-mcp
+# 验证: codex mcp list / 会话内 /mcp
