@@ -22,3 +22,9 @@ jobs:
         run: python tools/check_versions.py .
       - name: MCP config golden tests
         run: python tests/test_config_gen.py
+      - name: Safety tests
+        run: python tests/test_safety.py
+      - name: Protocol and stdio transport tests
+        run: |
+          python tests/test_transport_stdio.py
+          python tests/test_protocol.py

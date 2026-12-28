@@ -2,7 +2,43 @@
 
 扩增子变异分析的 MCP 接入层：让同一套分析能力可以被 WorkBuddy、Claude、Cursor、Cline、Codex、DSH（DeepSeek Harness）、豆包工作台等不同 agent 调用。
 
-> **当前版本 0.1.0 只包含 `print-config` 配置生成器。** MCP 服务器本体（Tools / Resources / Prompts）与本地 loopback HTTP 网关属于后续里程碑，尚不可用。
+> **0.2.0：MCP server 本体 + stdio 传输可用。** 6 个 Tools、2 个 Resources、2 个 Prompts 已实现并通过端到端测试。
+> HTTP 网关为**实验性**：鉴权与握手已验证，但 `run_focus_report` 在 HTTP 下存在未定位的失败（见 CHANGELOG 已知问题），生产接入请走 stdio。
+
+## 快速开始（stdio）
+
+两个环境变量是必需的：
+
+| 变量 | 含义 |
+|---|---|
+| `AMPLICON_SCRIPTS_DIR` | 已安装扩增子插件的 `scripts` 目录（内含 `pipeline.py`）。核心算法跟随插件版本，本仓库不复制脚本。 |
+| `AMPLICON_MCP_ROOTS` | 允许访问的数据根目录，多个用系统分隔符分隔。**未配置则拒绝一切路径**。 |
+
+```bash
+amplicon-mcp doctor      # 自检：脚本目录、白名单、可用模块
+amplicon-mcp serve       # stdio 传输（无子命令时同样默认 stdio）
+```
+
+生成客户端配置见下方 `print-config`。
+
+## Tools
+
+| 工具 | 作用 |
+|---|---|
+| `get_capabilities` | 环境自检：脚本目录 / 白名单 / 模块清单 / 默认值 |
+| `plan_focus` | **只读预演**：按 `pos±pad` 推导窗口、按 `cluster_gap` 分簇、列出样本与将产出的文件 |
+| `run_focus_report` | 出报告（碱基热图 / indel 折线 / 跨样本非参考频率放大图 + 明细表）；默认异步返回 `job_id`，`wait=true` 阻塞 |
+| `get_job_status` | 任务状态、返回码、耗时、日志尾部 |
+| `list_jobs` | 本进程内任务列表 |
+| `get_report_summary` | 产物清单、mapping/QC 统计、各样本非参考占比最高位点 |
+
+推荐顺序：`plan_focus` → `run_focus_report` → `get_job_status` → `get_report_summary`。
+
+Resources：`amplicon://docs/metrics`、`amplicon://docs/workflow`，任务完成后追加 `amplicon://report/<job_id>`。
+
+### 数值口径
+
+某位点碱基频率 = `count / depth × 100%`。`count` 是覆盖该参考坐标的 read 中、在该对齐点测得该碱基的条数；`depth = A+C+G+T+N`，`del`/`ins` 单独统计不进碱基分母。图中 `0.1%` 背景线是 `depth≈1000` 时 1 read 的量级提示，**不是统计判定线**。口径同时写进 tool description，因此不桥接 Prompts 的客户端（如 DSH）也能看到。
 
 ## print-config
 
@@ -26,19 +62,27 @@ python -m amplicon_mcp.config_gen --client dsh --out dsh.yaml
 
 ## 数据与隐私边界
 
+- 所有对外路径必须落在 `AMPLICON_MCP_ROOTS` 内；拒绝 `..`、UNC / 设备路径、软链指向外部；未配置白名单时 **fail-closed**。
+- 只回传结构化数字、产物路径与报告 HTML，**不回传原始 read**；`.privacy_signatures.json` 等本地敏感配置禁止读取。
+- 子进程一律 `subprocess.run([...], shell=False)`，不拼 shell 字符串；`pos` / `qc` 等参数做格式白名单校验。
 - 配置模板只含占位符 `<允许的数据根目录>` 与 `<本地网关 token（勿提交）>`；token 一律走环境变量，不写进仓库。
-- HTTP 网关只绑 `127.0.0.1`，禁止 `0.0.0.0` 与公网托管；分析结果只写入用户指定的本地目录。
-- 发布前运行 `python tools/privacy_check.py .` 与 `python tools/check_versions.py .`；CI 会同时跑 golden 测试。
+- HTTP 网关只绑 `127.0.0.1` / `localhost` / `::1`，禁止 `0.0.0.0` 与公网托管；无 token 或无白名单则拒绝启动。
+- 发布前运行 `python tools/privacy_check.py .` 与 `python tools/check_versions.py .`。
 - 请只在合成或脱敏的最小复现上提交 issue，不要贴真实样本数据。
 
 ## 开发与测试
 
 ```bash
-python tests/test_config_gen.py --update-goldens   # 首次生成 14 个基准
-python tests/test_config_gen.py                    # 回归
+python tests/test_config_gen.py --update-goldens   # 首次生成 14 个配置基准
+python tests/test_config_gen.py                    # 配置 golden 回归（8 例）
+python tests/test_safety.py                        # 路径与参数校验（21 例）
+python tests/test_transport_stdio.py               # stdio 传输与网关拒绝逻辑（9 例）
+python tests/test_protocol.py                      # 协议 + 端到端（13 例）
 ```
 
-零第三方依赖（生成器与测试均只用 Python 标准库）；`test_codex_toml` 需要 Python 3.11+ 的 `tomllib`，更低版本会自动跳过。
+`test_protocol.py` 的分析类用例需要 `AMPLICON_SCRIPTS_DIR`，未配置时自动 skip；夹具由 `tests/make_fixture.py` 生成，**纯合成、固定种子、样本名 SYN01–03**，不含任何真实测序数据。
+
+零第三方依赖（server、生成器与全部测试只用 Python 标准库）；`test_codex_toml` 需要 Python 3.11+ 的 `tomllib`，更低版本会自动跳过。
 
 ## License
 
