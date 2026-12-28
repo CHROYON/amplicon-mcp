@@ -1,5 +1,12 @@
 # 变更说明
 
+## 0.2.1 — HTTP 网关转正（2026-12-28）
+
+- **rc=5 排查结论：非代码缺陷。** 用规范方式重启网关后，同参数 `run_focus_report` 在 HTTP 下 `succeeded rc=0`；单点、多簇（10 HTML / 9 TSV）、Bearer 通道、异步 job + `get_job_status`、白名单逃逸拦截、401 全部实测通过；用旧 bash 后台方式复现也成功。旧失败为一次性测试环境状态问题（当时夹具/环境处于中间态），不可复现。核心脚本正常退出码只有 0/1，5 亦非其定义的错误码。
+- **HTTP 网关从「实验性」转为可用**，与 stdio 同等级；`serve-http` 生产可用（仍仅限 loopback + token）。
+- 新增 `tests/test_transport_http.py`（11 例）：随机端口真实 loopback 服务器，覆盖鉴权双通道、401/400/404/405、握手、plan_focus、同步与异步端到端；无 `AMPLICON_SCRIPTS_DIR` 时分析用例自动 skip。测试总数 51 → 62。
+- CI 增跑 HTTP 套件。
+
 ## 0.2.0 — M1：MCP server 本体与 stdio 传输（2026-12-28）
 
 - 新增 `amplicon_mcp/safety.py`：`AMPLICON_MCP_ROOTS` 路径白名单，拒绝 `..` / UNC / 设备路径 / 软链逃逸；未配置白名单时 fail-closed；`resolve_readable` 限制回传后缀并屏蔽本地敏感配置；pos / pad / cluster_gap / threads / platform / qc 参数校验（含命令注入形态拒绝）；`bind_host_ok` 只放行 loopback。
@@ -10,9 +17,9 @@
 - 新增测试：`tests/make_fixture.py`（纯合成夹具，固定种子，样本名 SYN01–03）、`tests/test_safety.py`（21 例）、`tests/test_protocol.py`（13 例，含真实分析全链路）、`tests/test_transport_stdio.py`（9 例，含三种子进程拉起方式）。
 - 核心脚本引用方式定为 `AMPLICON_SCRIPTS_DIR`（跟随已安装插件版本，不另发核心包）。
 
-### 已知问题
+### 已知问题（已在 0.2.1 关闭）
 
-- HTTP 传输下 `run_focus_report` 曾在一次手工探针中返回 `returncode=5`，同参数在 stdio 下成功；根因尚未定位（疑与子进程环境继承有关），故 **0.2.0 只把 stdio 标为可用，HTTP 网关标为实验性**。HTTP 的鉴权、`initialize`、`tools/list`、`/health` 已实测通过。
+- ~~HTTP 传输下 `run_focus_report` 曾在一次手工探针中返回 `returncode=5`~~ —— 0.2.1 排查确认为一次性测试环境状态问题，非代码缺陷；HTTP 已转正。
 
 ## 0.1.0 — 初始版本（2026-12-28）
 

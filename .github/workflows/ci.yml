@@ -24,7 +24,8 @@ jobs:
         run: python tests/test_config_gen.py
       - name: Safety tests
         run: python tests/test_safety.py
-      - name: Protocol and stdio transport tests
+      - name: Protocol and transport tests (stdio + loopback HTTP)
         run: |
           python tests/test_transport_stdio.py
+          python tests/test_transport_http.py
           python tests/test_protocol.py

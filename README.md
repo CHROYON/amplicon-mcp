@@ -2,8 +2,8 @@
 
 扩增子变异分析的 MCP 接入层：让同一套分析能力可以被 WorkBuddy、Claude、Cursor、Cline、Codex、DSH（DeepSeek Harness）、豆包工作台等不同 agent 调用。
 
-> **0.2.0：MCP server 本体 + stdio 传输可用。** 6 个 Tools、2 个 Resources、2 个 Prompts 已实现并通过端到端测试。
-> HTTP 网关为**实验性**：鉴权与握手已验证，但 `run_focus_report` 在 HTTP 下存在未定位的失败（见 CHANGELOG 已知问题），生产接入请走 stdio。
+> **0.2.1：MCP server 本体，stdio 与本地 HTTP 双传输均可用。** 6 个 Tools、2 个 Resources、2 个 Prompts；62 个测试全通。
+> HTTP 网关仅限 loopback（127.0.0.1）+ token 鉴权，不支持公网托管。
 
 ## 快速开始（stdio）
 
@@ -77,6 +77,7 @@ python tests/test_config_gen.py --update-goldens   # 首次生成 14 个配置�
 python tests/test_config_gen.py                    # 配置 golden 回归（8 例）
 python tests/test_safety.py                        # 路径与参数校验（21 例）
 python tests/test_transport_stdio.py               # stdio 传输与网关拒绝逻辑（9 例）
+python tests/test_transport_http.py                # HTTP 网关鉴权 + 端到端（11 例）
 python tests/test_protocol.py                      # 协议 + 端到端（13 例）
 ```
 
