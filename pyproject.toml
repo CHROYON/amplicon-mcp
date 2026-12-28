@@ -8,9 +8,16 @@ version = "0.2.1"
 description = "MCP server and client config generator for amplicon variant analysis"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["mcp", "amplicon", "bioinformatics", "variant-analysis"]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/CHROYON/amplicon-mcp"
+Repository = "https://github.com/CHROYON/amplicon-mcp"
+Changelog = "https://github.com/CHROYON/amplicon-mcp/blob/main/CHANGELOG.md"
+Issues = "https://github.com/CHROYON/amplicon-mcp/issues"
 
 [project.scripts]
 amplicon-mcp = "amplicon_mcp.cli:main"
