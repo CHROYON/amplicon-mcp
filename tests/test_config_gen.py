@@ -57,6 +57,11 @@ class GoldenTest(unittest.TestCase):
             b = body_of(cg.build("codex", t))
             self.assertIn("amplicon", tomllib.loads(b)["mcp_servers"])
             self.assertNotIn("${", b)          # Codex 不展开 ${VAR}
+        # stdio 不需要网关令牌；HTTP 通过 bearer_token_env_var 引用环境变量名
+        self.assertNotIn("AMPLICON_MCP_TOKEN", body_of(cg.build("codex", "stdio")))
+        self.assertIn('bearer_token_env_var = "AMPLICON_MCP_TOKEN"',
+                      body_of(cg.build("codex", "http")))
+        self.assertNotIn("codex mcp add", cg.build("codex", "http"))
 
     def test_dsh_servername_stable(self):
         for t in TRANSPORTS:
@@ -69,7 +74,11 @@ class GoldenTest(unittest.TestCase):
 
     def test_stdio_has_no_url(self):
         for c in ("claude", "cursor", "cline", "workbuddy", "codex", "dsh"):
-            self.assertNotIn("url", body_of(cg.build(c, "stdio")), c)
+            b = body_of(cg.build(c, "stdio"))
+            self.assertNotIn("url", b, c)
+            # 两项 env 均为 server 端必需，缺任一项核心工具不可用
+            self.assertIn("AMPLICON_SCRIPTS_DIR", b, c)
+            self.assertIn("AMPLICON_MCP_ROOTS", b, c)
 
     def test_http_uses_loopback(self):
         for c in CLIENTS:

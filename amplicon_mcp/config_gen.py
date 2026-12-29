@@ -8,6 +8,7 @@ UVX = ["uvx", "--from", "amplicon-variant-mcp", "amplicon-mcp"]
 PY = ["python", "-m", "amplicon_mcp"]  # 本地 clone 备选
 URL = "http://127.0.0.1:8765/mcp"
 ROOTS = "<允许的数据根目录>"
+SCRIPTS = "<已安装插件的 scripts 目录>"
 TOKEN = "<本地网关 token（勿提交）>"
 HEADER = "X-Amplicon-Key"
 
@@ -24,7 +25,9 @@ ARGS = json.dumps(UVX[1:])
 
 
 def json_cfg(t):
-    e = ({"command": UVX[0], "args": UVX[1:], "env": {"AMPLICON_MCP_ROOTS": ROOTS}}
+    e = ({"command": UVX[0], "args": UVX[1:],
+          "env": {"AMPLICON_SCRIPTS_DIR": SCRIPTS,
+                  "AMPLICON_MCP_ROOTS": ROOTS}}
          if t == "stdio" else
          {"type": "streamableHttp", "url": URL, "headers": {HEADER: TOKEN}})
     return json.dumps({"mcpServers": {NAME: e}}, ensure_ascii=False, indent=2)
@@ -34,9 +37,10 @@ def codex_cfg(t):
     head = f'[mcp_servers.{NAME}]\n'
     tail = 'startup_timeout_sec = 30\ntool_timeout_sec = 300\n'
     if t == "stdio":
-        return (head + f'command = "{UVX[0]}"\nargs = {ARGS}\n'
-                'env_vars = ["AMPLICON_MCP_TOKEN"]\n' + tail +
-                f'\n[mcp_servers.{NAME}.env]\nAMPLICON_MCP_ROOTS = "{ROOTS}"\n')
+        return (head + f'command = "{UVX[0]}"\nargs = {ARGS}\n' + tail +
+                f'\n[mcp_servers.{NAME}.env]\n'
+                f'AMPLICON_SCRIPTS_DIR = "{SCRIPTS}"\n'
+                f'AMPLICON_MCP_ROOTS = "{ROOTS}"\n')
     return (head + f'url = "{URL}"\n'
             'bearer_token_env_var = "AMPLICON_MCP_TOKEN"\n' + tail)
 
@@ -46,6 +50,7 @@ def dsh_cfg(t):
     if t == "stdio":
         body += (f"        transport: stdio\n        command: {UVX[0]}\n"
                  f"        args: {ARGS}\n        env:\n"
+                 f"          AMPLICON_SCRIPTS_DIR: '{SCRIPTS}'\n"
                  f"          AMPLICON_MCP_ROOTS: '{ROOTS}'\n")
     else:
         body += (f"        transport: streamable-http\n        url: {URL}\n"
@@ -66,12 +71,15 @@ def doubao_cfg(t):
 
 def notes(client, t):
     out = ["", "# 通用提示",
-           "# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库",
+           "# - stdio 必填两项 env：AMPLICON_SCRIPTS_DIR（插件 scripts 目录，含 pipeline.py）与"
+           " AMPLICON_MCP_ROOTS（允许的数据根目录）；占位符须替换为真实绝对路径",
+           "# - token 只放环境变量，绝不写进仓库或客户端配置文件",
            "# - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管"]
     if t == "http":
         out.append("# - 先启动网关，再在客户端登记（URL 模式是两步，不是一步）")
-    if client == "codex":
-        out.append("# 一键: codex mcp add amplicon -- " + " ".join(UVX))
+    if client == "codex" and t == "stdio":
+        out.append("# 命令: codex mcp add amplicon -- " + " ".join(UVX))
+        out.append("# 再在 [mcp_servers.amplicon.env] 填入上面两项真实路径")
         out.append("# 验证: codex mcp list / 会话内 /mcp")
     if client == "dsh":
         out.append("# 工具名: mcp__amplicon__<tool>；改了 serverName 会变名")
