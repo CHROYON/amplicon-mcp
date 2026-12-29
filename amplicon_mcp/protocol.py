@@ -126,7 +126,7 @@ def _ok(payload):
 
 
 def _err(msg):
-    return {"content": [_text(str(msg))], "isError": True}
+    return {"content": [_text(safety.redact_text(msg))], "isError": True}
 
 
 def call_tool(name, args):
@@ -226,7 +226,8 @@ def _result(rid, payload):
 
 
 def _error(rid, code, msg):
-    return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": msg}}
+    return {"jsonrpc": "2.0", "id": rid,
+            "error": {"code": code, "message": safety.redact_text(msg)}}
 
 
 def handle(req):

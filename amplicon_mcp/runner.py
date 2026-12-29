@@ -154,23 +154,30 @@ def _new_job(cmd, meta):
     return jid
 
 
+def _child_env():
+    """子进程环境：剔除 HTTP 网关令牌，避免传给核心脚本及其下游。"""
+    env = os.environ.copy()
+    env.pop(safety.ENV_TOKEN, None)
+    return env
+
+
 def _display_cmd(cmd):
-    """展示用命令（保留结构，便于复现；不含 shell 拼接）。"""
-    return [os.path.basename(cmd[0])] + [str(x) for x in cmd[1:]]
+    """展示用命令（保留结构，便于复现；不含 shell 拼接与本机路径）。"""
+    return [os.path.basename(cmd[0])] + [safety.redact_text(x) for x in cmd[1:]]
 
 
 def _run_worker(jid, cmd, cwd):
     try:
-        p = subprocess.run(cmd, cwd=cwd, shell=False, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace",
-                           timeout=JOB_TIMEOUT)
+        p = subprocess.run(cmd, cwd=cwd, shell=False, env=_child_env(),
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=JOB_TIMEOUT)
         log = (p.stdout or "") + (p.stderr or "")
         state = "succeeded" if p.returncode == 0 else "failed"
         rc = p.returncode
     except subprocess.TimeoutExpired:
         log, state, rc = "任务超时（%d 秒）被终止" % JOB_TIMEOUT, "timeout", None
     except Exception as exc:                       # noqa: BLE001
-        log, state, rc = "启动失败：%s" % exc, "failed", None
+        log, state, rc = "启动失败：%s" % safety.redact_text(exc), "failed", None
     with _LOCK:
         j = _JOBS.get(jid)
         if j:
@@ -191,7 +198,7 @@ def get_job_status(job_id):
         if not j:
             raise safety.SafetyError("未知 job_id")
         out = {k: v for k, v in j.items() if k != "log"}
-        out["log_tail"] = j["log"][-4000:]
+        out["log_tail"] = safety.redact_text(j["log"][-4000:])
         out["elapsed_sec"] = round((j["finished_at"] or time.time()) - j["started_at"], 2)
         return out
 
@@ -331,23 +338,25 @@ def get_capabilities():
     try:
         info["n_roots"] = len(safety.parse_roots())
     except safety.SafetyError as exc:
-        info["roots_error"] = str(exc)
+        info["roots_error"] = safety.redact_text(str(exc))
     try:
         sd = scripts_dir()
         info["scripts_dir"] = sd
         p = subprocess.run([sys.executable, os.path.join(sd, "pipeline.py"), "--list"],
-                           cwd=sd, shell=False, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=60)
-        info["modules_raw"] = (p.stdout or "").strip()[-2000:]
+                           cwd=sd, shell=False, env=_child_env(),
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=60)
+        info["modules_raw"] = safety.redact_text((p.stdout or "").strip()[-2000:])
         reg = os.path.join(sd, "modules.json")
         if os.path.isfile(reg):
             import json
             with open(reg, encoding="utf-8") as fh:
-                info["modules"] = [{"id": m.get("id"), "desc": m.get("desc", ""),
+                info["modules"] = [{"id": m.get("id"),
+                                    "desc": safety.redact_text(m.get("desc", "")),
                                     "enabled": bool(m.get("enabled", True))}
                                    for m in json.load(fh).get("modules", [])]
     except safety.SafetyError as exc:
-        info["scripts_error"] = str(exc)
+        info["scripts_error"] = safety.redact_text(str(exc))
     except Exception as exc:                       # noqa: BLE001
-        info["scripts_error"] = str(exc)
+        info["scripts_error"] = safety.redact_text(str(exc))
     return info

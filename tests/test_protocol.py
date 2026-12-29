@@ -80,6 +80,43 @@ class ProtocolShapeTest(unittest.TestCase):
         self.assertEqual(rpc("resources/read", {"uri": "amplicon://nope"})
                          ["error"]["code"], -32002)
 
+        # 日志/命令/异常出口脱敏，且子进程不继承网关令牌
+        fake = os.path.join(tempfile.gettempdir(), "private_dir", "sample_x.txt")
+        secret = "local-test-secret-0123456789"
+        old = os.environ.get(S.ENV_TOKEN)
+        os.environ[S.ENV_TOKEN] = secret
+        try:
+            red = S.redact_text("读取 %s 失败，token=%s，联系 a@b.com"
+                                % (fake, secret))
+            self.assertNotIn(fake, red)
+            self.assertNotIn(secret, red)
+            self.assertNotIn("a@b.com", red)
+            self.assertIn("<SECRET>", red)
+            self.assertNotIn(S.ENV_TOKEN, runner._child_env())
+
+            shown = runner._display_cmd(["python.exe", "pipeline.py", fake])
+            self.assertNotIn(fake, " ".join(shown))
+
+            with runner._LOCK:
+                runner._JOBS["_redact_probe"] = {
+                    "job_id": "_redact_probe", "state": "succeeded",
+                    "started_at": 0.0, "finished_at": 1.0, "returncode": 0,
+                    "log": "opened " + fake, "meta": {},
+                    "cmd_display": shown,
+                }
+            try:
+                st = runner.get_job_status("_redact_probe")
+                self.assertNotIn(fake, st["log_tail"])
+                self.assertNotIn(fake, " ".join(st["cmd_display"]))
+            finally:
+                with runner._LOCK:
+                    runner._JOBS.pop("_redact_probe", None)
+        finally:
+            if old is None:
+                os.environ.pop(S.ENV_TOKEN, None)
+            else:
+                os.environ[S.ENV_TOKEN] = old
+
     def test_batch(self):
         out = P.handle_message(json.dumps([
             {"jsonrpc": "2.0", "id": 1, "method": "ping"},

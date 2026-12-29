@@ -217,3 +217,54 @@ def bind_host_ok(host):
     """HTTP 网关只允许 loopback，禁止 0.0.0.0 / 公网绑定。"""
     h = str(host).strip().lower()
     return h in ("127.0.0.1", "localhost", "::1")
+
+
+# ---------- 回传文本脱敏 ----------
+# 日志尾部、展示命令与异常原文可能带本机路径/凭据/邮箱；
+# 客户端若为云端 LLM，这些内容会随工具回包离开本机，故在协议出口统一净化。
+
+_SECRET_PAT = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}"
+    r"|pypi-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9]{16,})\b")
+_EMAIL_PAT = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_WIN_PATH_PAT = re.compile(
+    r"(?<![A-Za-z0-9_.-])[A-Za-z]" + r":[/\\][^\s\"'<>|\]\},;]+")
+_POSIX_PATH_PAT = re.compile(
+    r"(?<![A-Za-z0-9_.:/-])/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+")
+
+
+def _known_path_patterns():
+    """白名单根目录与脚本目录的整串匹配（兼容含空格路径与两种斜杠）。"""
+    raws = []
+    try:
+        raws.extend(parse_roots())
+    except SafetyError:
+        pass
+    sc = os.environ.get(ENV_SCRIPTS, "")
+    if sc and sc.strip():
+        try:
+            raws.append(os.path.normcase(os.path.realpath(os.path.abspath(sc.strip()))))
+        except OSError:
+            pass
+    flags = re.IGNORECASE if os.name == "nt" else 0
+    out = []
+    for p in sorted({str(x) for x in raws if x}, key=len, reverse=True):
+        sep = r"[/\\]"
+        esc = re.escape(p).replace(r"\\", sep).replace("/", sep)
+        out.append(re.compile(esc, flags))
+    return out
+
+
+def redact_text(text):
+    """净化对外回传的自由文本，替换绝对路径、已知根目录、凭据与邮箱。"""
+    s = str(text)
+    s = _SECRET_PAT.sub("<SECRET>", s)
+    tok = os.environ.get(ENV_TOKEN, "")
+    if tok and len(tok) >= 6:
+        s = s.replace(tok, "<SECRET>")
+    s = _EMAIL_PAT.sub("<EMAIL>", s)
+    for pat in _known_path_patterns():
+        s = pat.sub("<ROOT>", s)
+    s = _WIN_PATH_PAT.sub("<PATH>", s)
+    s = _POSIX_PATH_PAT.sub("<PATH>", s)
+    return s

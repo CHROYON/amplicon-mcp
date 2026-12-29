@@ -1,5 +1,12 @@
 # 变更说明
 
+## Unreleased — 出口脱敏与子进程凭据隔离
+
+- `safety.redact_text`：对回传文本中的已知数据根目录、本机绝对路径、网关令牌/常见 token 形态与邮箱做统一脱敏。
+- `runner.py`：`get_job_status` 的 `log_tail`、`cmd_display`、`modules_raw` 与错误说明出口脱敏；新增 `_child_env()`，子进程不再继承 `AMPLICON_MCP_TOKEN`。
+- `protocol.py`：`_err` 与 `_error` 统一脱敏，未捕获异常原文不再带本机路径外泄。
+- `test_protocol.py`：在 `test_error_codes` 中补齐脱敏与子进程环境回归断言，测试总数保持 62。
+
 ## 0.2.2 — 登记官方 MCP Registry（2026-12-29）
 
 - PyPI 包 README 增加 `mcp-name: io.github.CHROYON/amplicon-variant-mcp` 标记，满足 MCP Registry 对 PyPI 包的所有权校验要求。
