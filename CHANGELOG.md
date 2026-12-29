@@ -1,5 +1,12 @@
 # 变更说明
 
+## Unreleased — 一键接入全部客户端
+
+- 新增 `installer.py` 与 `amplicon-mcp install` 子命令：自动探测插件 `scripts` 目录与 `pipeline.py`，支持 `claude` / `cursor` / `cline` / `workbuddy` / `codex` / `dsh` / `doubao` 与 `all`。
+- 写入前自动备份 `.bak` 并使用同目录原子替换；JSON / TOML / YAML 合并保留其他配置节；Windows 路径以 TOML 字面量字符串写入避免转义错误；`--roots` 必填且不猜测数据目录，`--dry-run` 支持预演。
+- `doubao` 走 GUI 两步登记说明并生成一次性 token；缺 `uvx` 仅提示不静默下载执行。
+- 新增 `tests/test_installer.py`（8 例），测试总数 62 → 70；CI 与发布工作流同步增跑，README 增 `install` 用法。
+
 ## 0.2.3 — 出口脱敏与配置生成器修复（2026-12-29）
 
 - `safety.redact_text`：对回传文本中的已知数据根目录、本机绝对路径、网关令牌/常见 token 形态与邮箱做统一脱敏。

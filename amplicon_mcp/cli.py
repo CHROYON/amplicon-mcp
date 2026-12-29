@@ -4,6 +4,7 @@
 
 子命令：
   print-config   生成各客户端接入配置
+  install        一键写入各客户端配置（自动探测插件 scripts 目录）
   serve          stdio 传输（客户端拉起；无参数时的默认行为）
   serve-http     本地 loopback HTTP 网关
   doctor         环境与核心脚本自检
@@ -19,6 +20,10 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "print-config":
         return config_gen.main(argv[1:])
+
+    if argv and argv[0] == "install":
+        from . import installer
+        return installer.main(argv[1:])
 
     if argv and argv[0] == "doctor":
         from . import runner
@@ -47,6 +52,7 @@ def main(argv=None):
         return transport.serve_stdio()
 
     print("用法: amplicon-mcp print-config [--list|--client NAME|--transport stdio|http|--out FILE]")
+    print("      amplicon-mcp install [--client NAME|all] --roots DIR [--scripts-dir DIR] [--dry-run]")
     print("      amplicon-mcp serve                (stdio 传输，默认)")
     print("      amplicon-mcp serve-http [--host 127.0.0.1] [--port 8765]")
     print("      amplicon-mcp doctor               (环境自检)")

@@ -4,7 +4,7 @@
 
 扩增子变异分析的 MCP 接入层：让同一套分析能力可以被 WorkBuddy、Claude、Cursor、Cline、Codex、DSH（DeepSeek Harness）、豆包工作台等不同 agent 调用。
 
-> **0.2.3：MCP server 本体，stdio 与本地 HTTP 双传输均可用，已登记官方 MCP Registry。** 6 个 Tools、2 个 Resources、2 个 Prompts；62 个测试全通。
+> **0.2.3：MCP server 本体，stdio 与本地 HTTP 双传输均可用，已登记官方 MCP Registry。** 6 个 Tools、2 个 Resources、2 个 Prompts；70 个测试全通。
 > HTTP 网关仅限 loopback（127.0.0.1）+ token 鉴权，不支持公网托管。
 
 ## 快速开始（stdio）
@@ -21,7 +21,7 @@ amplicon-mcp doctor      # 自检：脚本目录、白名单、可用模块
 amplicon-mcp serve       # stdio 传输（无子命令时同样默认 stdio）
 ```
 
-生成客户端配置见下方 `print-config`。
+一键写入客户端配置或仅生成配置模板，见下方 `install` 与 `print-config`。
 
 ## Tools
 
@@ -41,6 +41,20 @@ Resources：`amplicon://docs/metrics`、`amplicon://docs/workflow`，任务完�
 ### 数值口径
 
 某位点碱基频率 = `count / depth × 100%`。`count` 是覆盖该参考坐标的 read 中、在该对齐点测得该碱基的条数；`depth = A+C+G+T+N`，`del`/`ins` 单独统计不进碱基分母。图中 `0.1%` 背景线是 `depth≈1000` 时 1 read 的量级提示，**不是统计判定线**。口径同时写进 tool description，因此不桥接 Prompts 的客户端（如 DSH）也能看到。
+
+## install（一键接入全部客户端）
+
+自动探测已安装插件的 `scripts` 目录（可用 `--scripts-dir` 指定），把两项必需环境变量直接写入目标客户端配置，写入前自动备份 `.bak`：
+
+```bash
+amplicon-mcp install --client claude --roots <数据根目录>
+amplicon-mcp install --client all --roots <数据根目录> --dry-run
+```
+
+- 支持 `claude` / `cursor` / `cline` / `workbuddy` / `codex` / `dsh` / `doubao` 与 `all`；`--config` 可覆盖默认配置文件路径。
+- `--roots` 必填，不自动猜测数据目录，避免把私人目录意外写入客户端配置。
+- `doubao` 为 GUI 登记：输出 HTTP 两步配置与一次性 token（可用 `--out` 保存说明文件），不自动改写客户端文件。
+- 检测到缺少 `uvx` 时只给出安装提示，不静默下载执行远程脚本；HTTP 模式仍用 `print-config --transport http`。
 
 ## print-config
 
