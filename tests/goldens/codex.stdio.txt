@@ -5,15 +5,17 @@
 [mcp_servers.amplicon]
 command = "uvx"
 args = ["--from", "amplicon-variant-mcp", "amplicon-mcp"]
-env_vars = ["AMPLICON_MCP_TOKEN"]
 startup_timeout_sec = 30
 tool_timeout_sec = 300
 
 [mcp_servers.amplicon.env]
+AMPLICON_SCRIPTS_DIR = "<已安装插件的 scripts 目录>"
 AMPLICON_MCP_ROOTS = "<允许的数据根目录>"
 
 # 通用提示
-# - 把 <允许的数据根目录> 换成真实目录；token 只放环境变量，绝不写进仓库
+# - stdio 必填两项 env：AMPLICON_SCRIPTS_DIR（插件 scripts 目录，含 pipeline.py）与 AMPLICON_MCP_ROOTS（允许的数据根目录）；占位符须替换为真实绝对路径
+# - token 只放环境变量，绝不写进仓库或客户端配置文件
 # - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管
-# 一键: codex mcp add amplicon -- uvx --from amplicon-variant-mcp amplicon-mcp
+# 命令: codex mcp add amplicon -- uvx --from amplicon-variant-mcp amplicon-mcp
+# 再在 [mcp_servers.amplicon.env] 填入上面两项真实路径
 # 验证: codex mcp list / 会话内 /mcp
