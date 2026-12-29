@@ -1,11 +1,12 @@
 # 变更说明
 
-## Unreleased — 出口脱敏与子进程凭据隔离
+## 0.2.3 — 出口脱敏与配置生成器修复（2026-12-29）
 
 - `safety.redact_text`：对回传文本中的已知数据根目录、本机绝对路径、网关令牌/常见 token 形态与邮箱做统一脱敏。
 - `runner.py`：`get_job_status` 的 `log_tail`、`cmd_display`、`modules_raw` 与错误说明出口脱敏；新增 `_child_env()`，子进程不再继承 `AMPLICON_MCP_TOKEN`。
 - `protocol.py`：`_err` 与 `_error` 统一脱敏，未捕获异常原文不再带本机路径外泄。
-- `test_protocol.py`：在 `test_error_codes` 中补齐脱敏与子进程环境回归断言，测试总数保持 62。
+- `config_gen.py`：各客户端 stdio 配置补齐必需的 `AMPLICON_SCRIPTS_DIR` 与 `AMPLICON_MCP_ROOTS`；移除 codex stdio 冗余令牌变量；HTTP 模式不再误印 stdio 命令；同步 14 份 golden。
+- `test_protocol.py` / `test_config_gen.py`：补齐脱敏、子进程环境与配置字段回归断言，测试总数保持 62。
 
 ## 0.2.2 — 登记官方 MCP Registry（2026-12-29）
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """发布前版本号一致性校验（零第三方依赖）。
 
-以 pyproject.toml 的 version 为权威，核对包内 __version__ 与 CHANGELOG 最近版本号。
+以 pyproject.toml 的 version 为权威，核对包内 __version__、CHANGELOG 最近版本号与 server.json 版本。
 用法：python tools/check_versions.py [仓库根目录]
 """
+import json
 import os
 import re
 import sys
@@ -25,7 +26,20 @@ def collect(root):
     m = re.search(r'^##\s*\[?v?([0-9][^\s\]]*)', changelog, re.M)
     cv = m.group(1) if m else "MISSING"
 
-    return {"pyproject.toml": pv, "amplicon_mcp/__init__.py": iv, "CHANGELOG.md": cv}
+    versions = {"pyproject.toml": pv, "amplicon_mcp/__init__.py": iv, "CHANGELOG.md": cv}
+
+    sj = p("server.json")
+    if os.path.isfile(sj):
+        try:
+            data = json.load(open(sj, encoding="utf-8"))
+            versions["server.json: version"] = data.get("version", "MISSING")
+            pkgs = data.get("packages") or []
+            versions["server.json: package"] = pkgs[0].get("version", "MISSING") if pkgs else "MISSING"
+        except (ValueError, OSError):
+            versions["server.json: version"] = "INVALID"
+            versions["server.json: package"] = "INVALID"
+
+    return versions
 
 
 def main(argv=None):
