@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.CHROYON/amplicon-variant-mcp",
+  "title": "Amplicon Variant MCP",
+  "description": "MCP server for amplicon variant analysis: focus planning, heatmaps, indel plots and reports.",
+  "repository": {
+    "url": "https://github.com/CHROYON/amplicon-mcp",
+    "source": "github"
+  },
+  "version": "0.2.2",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "amplicon-variant-mcp",
+      "version": "0.2.2",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AMPLICON_SCRIPTS_DIR",
+          "description": "已安装扩增子插件的 scripts 目录（内含 pipeline.py）",
+          "format": "filepath",
+          "isRequired": true
+        },
+        {
+          "name": "AMPLICON_MCP_ROOTS",
+          "description": "允许访问的数据根目录，多个用系统分隔符分隔；未配置则拒绝一切路径",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

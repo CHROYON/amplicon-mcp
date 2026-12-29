@@ -1,5 +1,11 @@
 # 变更说明
 
+## 0.2.2 — 登记官方 MCP Registry（2026-12-29）
+
+- PyPI 包 README 增加 `mcp-name: io.github.CHROYON/amplicon-variant-mcp` 标记，满足 MCP Registry 对 PyPI 包的所有权校验要求。
+- 新增 `server.json`（schema 2025-12-11）与 `publish-mcp.yml`：以 GitHub Actions OIDC 自动向官方 MCP Registry 发布元数据，并对 `mcp-publisher` 二进制做 Sigstore 验签。
+- 0.2.1 已通过 OIDC Trusted Publishing 上线 PyPI；本版为 Registry 登记配套版本，服务端行为不变。
+
 ## 0.2.1 — HTTP 网关转正（2026-12-28）
 
 - **rc=5 排查结论：非代码缺陷。** 用规范方式重启网关后，同参数 `run_focus_report` 在 HTTP 下 `succeeded rc=0`；单点、多簇（10 HTML / 9 TSV）、Bearer 通道、异步 job + `get_job_status`、白名单逃逸拦截、401 全部实测通过；用旧 bash 后台方式复现也成功。旧失败为一次性测试环境状态问题（当时夹具/环境处于中间态），不可复现。核心脚本正常退出码只有 0/1，5 亦非其定义的错误码。

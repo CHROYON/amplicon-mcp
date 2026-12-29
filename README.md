@@ -1,8 +1,10 @@
 # amplicon-variant-mcp
 
+<!-- mcp-name: io.github.CHROYON/amplicon-variant-mcp -->
+
 扩增子变异分析的 MCP 接入层：让同一套分析能力可以被 WorkBuddy、Claude、Cursor、Cline、Codex、DSH（DeepSeek Harness）、豆包工作台等不同 agent 调用。
 
-> **0.2.1：MCP server 本体，stdio 与本地 HTTP 双传输均可用。** 6 个 Tools、2 个 Resources、2 个 Prompts；62 个测试全通。
+> **0.2.2：MCP server 本体，stdio 与本地 HTTP 双传输均可用，已登记官方 MCP Registry。** 6 个 Tools、2 个 Resources、2 个 Prompts；62 个测试全通。
 > HTTP 网关仅限 loopback（127.0.0.1）+ token 鉴权，不支持公网托管。
 
 ## 快速开始（stdio）
