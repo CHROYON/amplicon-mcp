@@ -112,12 +112,12 @@ def target_path(client, home=None, cwd=None, env=None, config=None):
     raise InstallError("未知客户端 %r；可选：%s" % (client, ", ".join(CLIENT_ORDER)))
 
 
-def _entry(scripts_dir, roots):
-    return {"command": config_gen.UVX[0], "args": list(config_gen.UVX[1:]),
-            "env": {ENV_SCRIPTS: scripts_dir, ENV_ROOTS: roots}}
+def _entry(scripts_dir, roots, uvx=None):
+    return {"command": uvx or config_gen.detect_uvx(), "args": list(config_gen.UVX[1:]),
+            "env": {ENV_SCRIPTS: scripts_dir, ENV_ROOTS: roots, **config_gen.UTF8_ENV}}
 
 
-def render_json(existing, scripts_dir, roots):
+def render_json(existing, scripts_dir, roots, uvx=None):
     try:
         data = json.loads(existing) if existing.strip() else {}
     except ValueError as exc:
@@ -129,7 +129,7 @@ def render_json(existing, scripts_dir, roots):
         servers = {}
     if not isinstance(servers, dict):
         raise InstallError("现有配置的 mcpServers 不是对象，已中止")
-    servers[config_gen.NAME] = _entry(scripts_dir, roots)
+    servers[config_gen.NAME] = _entry(scripts_dir, roots, uvx=uvx)
     data["mcpServers"] = servers
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
@@ -145,15 +145,13 @@ def _strip_toml_server(text):
 
 
 def _toml_str(value):
-    """Windows 路径含反斜杠，用 TOML 字面量字符串避免转义错误。"""
-    if "'" not in value:
-        return "'" + value + "'"
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    """与 config_gen 共用同一套 TOML 字符串转义规则。"""
+    return config_gen._toml_str(value)
 
 
-def render_toml(existing, scripts_dir, roots):
+def render_toml(existing, scripts_dir, roots, uvx=None):
     head = _strip_toml_server(existing)
-    block = config_gen.codex_cfg("stdio")
+    block = config_gen.codex_cfg("stdio", uvx=uvx or config_gen.detect_uvx())
     block = block.replace('"' + config_gen.SCRIPTS + '"', _toml_str(scripts_dir))
     block = block.replace('"' + config_gen.ROOTS + '"', _toml_str(roots))
     return (head + ("\n" if head.strip() else "") + block).lstrip("\n")
@@ -174,9 +172,9 @@ def _strip_dsh_entry(text):
     return ("\n".join(kept) + "\n") if kept else ""
 
 
-def render_yaml(existing, scripts_dir, roots):
+def render_yaml(existing, scripts_dir, roots, uvx=None):
     head = _strip_dsh_entry(existing)
-    block = config_gen.dsh_cfg("stdio")
+    block = config_gen.dsh_cfg("stdio", uvx=uvx or config_gen.detect_uvx())
     block = block.replace(config_gen.SCRIPTS, scripts_dir).replace(config_gen.ROOTS, roots)
     return (head + ("\n" if head.strip() else "") + block).lstrip("\n")
 
@@ -197,7 +195,7 @@ def _atomic_write(path, content):
 
 
 def install_client(client, scripts_dir, roots, *, home=None, cwd=None, env=None,
-                   config=None, dry_run=False, transport="stdio"):
+                   config=None, dry_run=False, transport="stdio", uvx=None):
     """安装单个客户端；返回结构化结果供 CLI 打印与测试断言。"""
     if client not in CLIENT_ORDER:
         raise InstallError("未知客户端 %r；可选：%s" % (client, ", ".join(CLIENT_ORDER)))
@@ -220,7 +218,7 @@ def install_client(client, scripts_dir, roots, *, home=None, cwd=None, env=None,
             existing = fh.read()
 
     renderer = {"json": render_json, "toml": render_toml, "yaml": render_yaml}[config_gen.CLIENTS[client][0]]
-    content = renderer(existing, scripts_dir, roots)
+    content = renderer(existing, scripts_dir, roots, uvx=uvx)
     if dry_run:
         return {"client": client, "target": path, "action": "dry-run", "content": content}
     _atomic_write(path, content)
@@ -252,15 +250,17 @@ def main(argv=None):
     try:
         scripts_dir = detect_scripts_dir(a.scripts_dir)
         roots = resolve_roots(a.roots)
-        uvx = shutil.which("uvx")
-        if not uvx:
+        uvx = config_gen.detect_uvx()
+        if uvx == config_gen.UVX[0]:
             print("[!] 未检测到 uvx；客户端拉起前需先安装 uv（https://docs.astral.sh/uv/）")
+        else:
+            print("[i] 已探测 uvx 绝对路径：%s" % uvx)
         for c in targets:
             cfg = a.config if len(targets) == 1 else None
             if c == "doubao":
                 cfg = cfg or a.out
             res = install_client(c, scripts_dir, roots, config=cfg,
-                                 dry_run=a.dry_run)
+                                 dry_run=a.dry_run, uvx=uvx)
             if c == "doubao":
                 if res["target"] != "(豆包工作台 GUI)" and not a.dry_run:
                     print("[ok] %s -> %s（GUI 登记说明，含一次性 token）" % (c, res["target"]))

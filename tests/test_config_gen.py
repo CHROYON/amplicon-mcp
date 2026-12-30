@@ -84,6 +84,37 @@ class GoldenTest(unittest.TestCase):
         for c in CLIENTS:
             self.assertIn("127.0.0.1", cg.build(c, "http"), c)
 
+    def test_detect_uvx_absolute_and_fallback(self):
+        import stat
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            exe = os.path.join(d, "uvx.exe" if os.name == "nt" else "uvx")
+            with open(exe, "w", encoding="utf-8") as fh:
+                fh.write("# synthetic\n")
+            os.chmod(exe, os.stat(exe).st_mode | stat.S_IXUSR)
+            self.assertEqual(os.path.normcase(cg.detect_uvx(env={"PATH": d})),
+                             os.path.normcase(os.path.abspath(exe)))
+        self.assertEqual(cg.detect_uvx(env={"PATH": ""}), cg.UVX[0])
+
+    def test_build_with_absolute_uvx_and_utf8(self):
+        uvx = r"C:\demo\uv\Scripts\uvx.exe"
+        j = json.loads(body_of(cg.build("claude", "stdio", uvx=uvx)))
+        self.assertEqual(j["mcpServers"]["amplicon"]["command"], uvx)
+        self.assertEqual(j["mcpServers"]["amplicon"]["env"]["PYTHONUTF8"], "1")
+        self.assertEqual(j["mcpServers"]["amplicon"]["env"]["PYTHONIOENCODING"], "utf-8")
+        try:
+            import tomllib
+        except ImportError:
+            pass
+        else:
+            t = tomllib.loads(body_of(cg.build("codex", "stdio", uvx=uvx)))
+            self.assertEqual(t["mcp_servers"]["amplicon"]["command"], uvx)
+            self.assertEqual(t["mcp_servers"]["amplicon"]["env"]["PYTHONUTF8"], "1")
+        y = body_of(cg.build("dsh", "stdio", uvx=uvx))
+        self.assertIn("command: " + uvx, y)
+        self.assertIn("PYTHONUTF8: '1'", y)
+        self.assertIn("PYTHONIOENCODING: 'utf-8'", y)
+
 
 if __name__ == "__main__":
     if UPDATE:

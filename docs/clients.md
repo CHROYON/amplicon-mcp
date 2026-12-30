@@ -19,6 +19,7 @@ amplicon-mcp install --client all --roots <数据根目录> --dry-run
 - 支持 `claude` / `cursor` / `cline` / `workbuddy` / `codex` / `dsh` / `doubao` 与 `all`；`--config` 可覆盖默认配置文件路径。
 - `--roots` 必填，不自动猜测数据目录，避免把私人目录意外写入客户端配置。
 - `doubao` 为 GUI 登记：输出 HTTP 两步配置与一次性 token（可用 `--out` 保存说明文件），不自动改写客户端文件。
+- 运行时探测本机 `uvx` 绝对路径写入配置，桌面客户端无需把 `uvx` 加入系统 PATH；同时附带 `PYTHONUTF8` / `PYTHONIOENCODING`，避免中文协议内容乱码。
 - 检测到缺少 `uvx` 时只给出安装提示，不静默下载执行远程脚本；HTTP 模式仍用 `print-config --transport http`。
 
 ## 配置模板：print-config

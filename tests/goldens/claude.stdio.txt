@@ -13,12 +13,15 @@
       ],
       "env": {
         "AMPLICON_SCRIPTS_DIR": "<已安装插件的 scripts 目录>",
-        "AMPLICON_MCP_ROOTS": "<允许的数据根目录>"
+        "AMPLICON_MCP_ROOTS": "<允许的数据根目录>",
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8"
       }
     }
   }
 }
 # 通用提示
 # - stdio 必填两项 env：AMPLICON_SCRIPTS_DIR（插件 scripts 目录，含 pipeline.py）与 AMPLICON_MCP_ROOTS（允许的数据根目录）；占位符须替换为真实绝对路径
+# - 已附带 PYTHONUTF8 / PYTHONIOENCODING，避免桌面客户端默认编码导致协议乱码
 # - token 只放环境变量，绝不写进仓库或客户端配置文件
 # - HTTP 网关只绑 127.0.0.1，禁止 0.0.0.0 / 公网托管

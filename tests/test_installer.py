@@ -135,6 +135,28 @@ class InstallerTests(unittest.TestCase):
                 else:
                     os.environ[key] = val
 
+    def test_absolute_uvx_and_utf8_env(self):
+        uvx = r"C:\demo\uv\Scripts\uvx.exe"
+        j = json.loads(installer.render_json("", self.scripts, self.roots, uvx=uvx))
+        entry = j["mcpServers"]["amplicon"]
+        self.assertEqual(entry["command"], uvx)
+        self.assertEqual(entry["env"]["PYTHONUTF8"], "1")
+        self.assertEqual(entry["env"]["PYTHONIOENCODING"], "utf-8")
+
+        toml_out = installer.render_toml("", self.scripts, self.roots, uvx=uvx)
+        yml_out = installer.render_yaml("", self.scripts, self.roots, uvx=uvx)
+        try:
+            import tomllib
+        except ImportError:
+            self.assertIn("'" + uvx + "'", toml_out)
+        else:
+            parsed = tomllib.loads(toml_out)
+            self.assertEqual(parsed["mcp_servers"]["amplicon"]["command"], uvx)
+            self.assertEqual(parsed["mcp_servers"]["amplicon"]["env"]["PYTHONUTF8"], "1")
+        self.assertIn("command: " + uvx, yml_out)
+        self.assertIn("PYTHONUTF8: '1'", yml_out)
+        self.assertIn("PYTHONIOENCODING: 'utf-8'", yml_out)
+
     def test_cli_dispatch(self):
         from amplicon_mcp import cli
         buf = io.StringIO()
