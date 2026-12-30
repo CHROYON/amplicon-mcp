@@ -29,3 +29,5 @@ jobs:
           python tests/test_transport_stdio.py
           python tests/test_transport_http.py
           python tests/test_protocol.py
+      - name: Installer tests
+        run: python tests/test_installer.py
