@@ -23,6 +23,6 @@ amplicon-mcp doctor                                   # 环境自检
 amplicon-mcp serve                                    # 启动 stdio 服务
 ```
 
-**最近更新**：最新 `install` 一键接入 7 客户端｜0.2.3 配置字段补齐｜0.2.2 官方 Registry｜0.2.1 本地 HTTP 可用
+**最近更新**：0.2.4 `install` 一键接入 7 客户端｜0.2.3 配置字段补齐｜0.2.2 官方 Registry｜0.2.1 本地 HTTP 可用
 
 文档：[客户端接入](docs/clients.md) · [数值口径](docs/metrics.md) · [隐私边界](docs/security.md) · [开发测试](docs/development.md) · [CHANGELOG](CHANGELOG.md) · [MIT](LICENSE) © 2026 CHROYON
